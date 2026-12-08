@@ -1,0 +1,42 @@
+# Local run: app + MySQL 8.0, mirroring the AWS setup (app talks to MySQL
+# over the compose network, RDS on AWS). Phase 1 done-when:
+# `docker compose up` runs the full app locally and all tests pass.
+# Copy .env.example to .env and fill in a local-only password first.
+# Never commit a real password — .env is in .gitignore.
+services:
+  db:
+    image: mysql:8.0
+    container_name: flipkart-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-changeme-local-only}
+      MYSQL_DATABASE: flipkart
+      MYSQL_USER: ${DB_USERNAME:-flipkart}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-changeme-local-only}
+    ports:
+      - "3306:3306"
+    volumes:
+      - flipkart-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD:-changeme-local-only}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: flipkart-app
+    environment:
+      # Spring Boot reads SPRING_DATASOURCE_* first (see application.properties);
+      # DB_* are accepted as fallbacks, so both names work.
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/flipkart?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-flipkart}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-changeme-local-only}
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  flipkart-db-data:

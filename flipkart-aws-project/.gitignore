@@ -1,0 +1,13 @@
+# Maven build output
+target/
+# Environment / secrets — never commit real credentials
+.env
+*.log
+# IDE files
+.idea/
+*.iml
+.vscode/
+*.class
+# OS files
+.DS_Store
+Thumbs.db
