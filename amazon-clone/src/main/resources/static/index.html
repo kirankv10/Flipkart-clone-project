@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amazon Clone: Online Shopping for Electronics, Apparel, Home &amp; Books</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===== Header (amazon.com style: dark navy bar, search, account, cart) ===== -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="logo" href="#" id="logoHome" aria-label="Amazon Clone home">
+      <span class="logo-name">amazon</span>
+      <svg class="logo-smile" viewBox="0 0 60 12" width="60" height="12" aria-hidden="true">
+        <path d="M4 3 C 16 11, 42 11, 54 3" stroke="#ff9900" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M54 3 l-7 -2 M54 3 l-2 7" stroke="#ff9900" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
+    <button class="deliver-to" id="deliverBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+      <span><span class="small">Deliver to</span><span class="bold">Seattle 98105</span></span>
+    </button>
+    <div class="search-box">
+      <select id="searchCat" aria-label="Search category">
+        <option value="all">All</option>
+        <option value="electronics">Electronics</option>
+        <option value="fashion">Fashion</option>
+        <option value="home &amp; kitchen">Home &amp; Kitchen</option>
+        <option value="books">Books</option>
+      </select>
+      <input id="searchInput" type="text" placeholder="Search Amazon" autocomplete="off">
+      <button id="searchBtn" class="search-btn" aria-label="Search">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="#131921"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+      </button>
+    </div>
+    <button class="account-btn" id="loginBtn"><span class="small">Hello, sign in</span><span class="bold">Account &amp; Lists</span></button>
+    <button class="top-link" id="ordersBtn"><span class="small">Returns</span><span class="bold">&amp; Orders</span></button>
+    <button class="cart-btn" id="cartBtn">
+      <span class="cart-icon">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="#fff"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45C4.52 15.37 5.48 17 7 17h12v-2H7l1.1-2h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+        <span class="cart-count" id="cartCount">0</span>
+      </span>
+      <span class="bold">Cart</span>
+    </button>
+  </div>
+</header>
+
+<!-- ===== Sub-navigation: categories + demo links ===== -->
+<nav class="cat-strip" id="catStrip">
+  <button data-cat="all" class="cat-btn active">All</button>
+  <button data-cat="electronics" class="cat-btn">Electronics</button>
+  <button data-cat="fashion" class="cat-btn">Fashion</button>
+  <button data-cat="home &amp; kitchen" class="cat-btn">Home &amp; Kitchen</button>
+  <button data-cat="books" class="cat-btn">Books</button>
+  <span class="subnav-sep"></span>
+  <button class="subnav-link" data-demo="Today's Deals">Today's Deals</button>
+  <button class="subnav-link" data-demo="Customer Service">Customer Service</button>
+  <button class="subnav-link" data-demo="Registry">Registry</button>
+  <button class="subnav-link" data-demo="Gift Cards">Gift Cards</button>
+  <button class="subnav-link" data-demo="Sell">Sell</button>
+</nav>
+
+<!-- ===== Hero banner ===== -->
+<section class="banner" id="banner">
+  <div class="banner-text">
+    <h1>Holiday Deals</h1>
+    <p>Top deals on iPhone, MacBook, headphones, sneakers, kitchen favorites &amp; bestsellers.</p>
+    <p class="banner-note">Demo storefront &middot; prices in USD &middot; FREE delivery on all orders</p>
+  </div>
+</section>
+
+<!-- ===== API error (shown only when the backend cannot be reached) ===== -->
+<div class="api-error" id="apiError" hidden>
+  <strong>Couldn&rsquo;t reach the backend.</strong>
+  <span id="apiErrorMsg">Make sure the app is running.</span>
+  <button id="retryBtn" class="retry-btn">Retry</button>
+</div>
+
+<main>
+  <!-- ===== Home: product grid ===== -->
+  <section id="view-home" class="view">
+    <div class="section-head">
+      <h2 id="sectionTitle">Deals of the Day</h2>
+      <span class="section-sub" id="resultCount"></span>
+    </div>
+    <div class="grid" id="productGrid"></div>
+    <div class="empty" id="emptyState" hidden>No products found. Try a different search or category.</div>
+  </section>
+
+  <!-- ===== Product detail ===== -->
+  <section id="view-product" class="view" hidden>
+    <button class="back-btn" id="backFromProduct">&larr; Back to results</button>
+    <div class="detail" id="productDetail"></div>
+  </section>
+
+  <!-- ===== Cart ===== -->
+  <section id="view-cart" class="view" hidden>
+    <button class="back-btn" id="backFromCart">&larr; Continue shopping</button>
+    <h2>Shopping Cart</h2>
+    <div class="cart-layout">
+      <div class="cart-items" id="cartItems"></div>
+      <aside class="price-card" id="priceCard"></aside>
+    </div>
+  </section>
+
+  <!-- ===== Orders ===== -->
+  <section id="view-orders" class="view" hidden>
+    <button class="back-btn" id="backFromOrders">&larr; Continue shopping</button>
+    <h2>Your Orders</h2>
+    <div id="ordersList"></div>
+  </section>
+
+  <!-- ===== Order success ===== -->
+  <section id="view-success" class="view" hidden>
+    <div class="success-box" id="successBox"></div>
+  </section>
+</main>
+
+<footer class="footer">
+  Amazon Clone &middot; demo storefront for the Spring Boot backend &middot; data served live from <code>/api</code> &middot; demo user id 1<br>
+  <span class="footer-note">Demo clone built for learning. Not affiliated with Amazon.com, Inc.</span>
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
