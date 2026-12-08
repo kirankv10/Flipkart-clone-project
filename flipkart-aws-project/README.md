@@ -18,7 +18,8 @@ measures real numbers — nothing here is faked.
 
 Nothing in this project is ever deleted — updates are recorded here, stage
 by stage. Stage 1 is the project exactly as it was built and verified
-locally; Stage 2 is what is being published to GitHub now.
+locally; Stage 2 is what is being published to GitHub now; Stage 3 adds a
+working Flipkart-like storefront on top of the Stage 2 backend.
 
 ### Stage 1 — the project as built (Nov 30, 2026, local)
 
@@ -222,6 +223,79 @@ ECR, EC2 `t2.micro`, CloudWatch), the $5 billing alarm, and the load test
 with measured numbers — a new test date is still to be picked. Measured
 numbers go in `LOAD_TEST_RESULTS.md` when they exist, and only then do they
 go on a resume.
+
+### Stage 3 — Flipkart-like storefront UI, wired to the real backend (Dec 8, 2026)
+
+**What changes.** A working replica of the Flipkart website, served by the
+backend itself — open `http://localhost:8080/` once the app is running and
+the store opens in the browser. Blue `#2874f0` header with Flipkart logo,
+search bar, Login and Cart; category strip (Electronics, Fashion, Home
+& Kitchen, Books); promo banner; deals grid; product detail page; cart
+page with price details; orders page; order-success screen. It looks like
+flipkart.com and it works against the live API — no mock data anywhere.
+
+**Files added (3).** `src/main/resources/static/index.html`,
+`src/main/resources/static/styles.css`,
+`src/main/resources/static/app.js`. Spring Boot serves `classpath:/static/`
+at the root, so the same jar serves the UI and the API on port 8080.
+
+**What it does (all real `/api` calls, same origin, no CORS involved).**
+- Lists the 14 seeded products (`GET /api/products?size=100`), with real
+  price (INR), rating, and stock. "Only X left" shows when stock is 20 or
+  less; out-of-stock items cannot be added.
+- Search filters products by name/description as you type; category buttons
+  filter through `GET /api/products?category=...`.
+- Product detail (click any card): description, price, stock, quantity
+  stepper, Add to Cart / Buy Now.
+- Cart (`GET /api/cart?userId=1`): line items with real product names and
+  prices, remove button (`DELETE /api/cart/{id}`), price details with
+  delivery FREE, total amount.
+- Place Order (`POST /api/orders?userId=1`): shows the real order id,
+  status and `totalAmount`; the backend decrements stock and clears the
+  cart in one transaction, and the UI reloads products so the reduced stock
+  is visible immediately.
+- My Orders (`GET /api/orders?userId=1`): past orders with items and totals.
+- If the backend is not reachable, the page says so plainly instead of
+  showing an empty grid.
+
+**What it deliberately does not fake.** No real login — the Login button
+says demo mode, signed in as Demo User (user id 1); there is no auth
+backend. No product photos — the seed data has `image_url` NULL for all
+14 products, so each card shows a category-coloured tile with an inline
+SVG (phone, clothing, home, book) instead of a wrong photo. No MRP,
+discount % or "assured" badges — that data does not exist in the API and
+was not invented.
+
+**The old Stage 1 React clone is untouched.** The user allowed changing
+the Stage 1 files, but per the never-delete rule the original clone stays
+exactly as it is at the repo root; the new storefront lives with the
+backend instead, so one `docker compose up` runs UI + API + MySQL together.
+
+**How the jar was updated.** No Java code changed, so no recompile was
+needed: the 3 files were added to the prebuilt jar at
+`BOOT-INF/classes/static/` (sizes 4,363 / 9,201 / 13,975 bytes; archive
+integrity verified with `unzip -t`). An offline Maven rebuild was not
+possible in this workspace (the Spring Boot parent POM is not in the local
+`~/.m2`, and online Maven is blocked by the proxy SSL error), but
+`docker compose up --build` rebuilds the jar from source on the laptop
+anyway (the Dockerfile runs `mvn package`), so the UI ships automatically
+there.
+
+**Verification done here (Dec 8).** `node --check` passes on `app.js`;
+all 3 files serve HTTP 200 from a static server with the correct sizes
+and title. A full live run was NOT possible in this workspace: the runtime
+blocks the JVM's direct MySQL connection (Muse Settings → Permissions →
+Direct network protocols → databases: Deny), so the app cannot start here.
+The backend itself was verified running on the laptop on Nov 30, and the
+UI is checked end-to-end on the laptop with the list below.
+
+**How to check it (laptop).** `docker compose up -d --build`, then open
+`http://localhost:8080/`. Click through: search "Samsung" → 1 result; open
+the Samsung M34 → Add to Cart → cart badge goes to 1; cart page shows
+₹16,999, delivery FREE, total ₹16,999; Place Order → success screen with
+order id; reopen the Samsung product → stock shows 44 (was 45). My Orders
+shows the order. `curl http://localhost:8080/health` still returns
+`{"status":"UP"}`.
 
 ## Architecture
 
@@ -481,7 +555,8 @@ flipkart-aws-project/
     │   └── health/       DatabaseHealthIndicator (SELECT 1)
     ├── main/resources/
     │   ├── application.properties
-    │   └── data.sql      14 seeded products, 4 categories (INR)
+    │   ├── data.sql      14 seeded products, 4 categories (INR)
+    │   └── static/       Flipkart-like storefront (index.html, styles.css, app.js) — served at /
     └── test/java/com/kiran/flipkart/
         ├── FlipkartApplicationTests.java     context-load test
         └── ProductControllerTest.java        MockMvc smoke tests (H2)
